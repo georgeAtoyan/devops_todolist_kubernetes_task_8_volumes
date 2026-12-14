@@ -36,14 +36,6 @@ To verify that the application responds to HTTP requests, forward the applicatio
 kubectl port-forward service/todoapp -n todoapp 8080:80
 ```
 
-In another terminal, execute:
-
-```bash
-curl -i http://localhost:8080/api/health
-```
-
-Expected result: HTTP 200 OK.
-
 ## 2. Verify ConfigMap data is mounted as files
 
 Check that the ConfigMap exists:
