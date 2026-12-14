@@ -35,6 +35,13 @@ To verify that the application responds to HTTP requests, forward the applicatio
 ```bash
 kubectl port-forward service/todoapp -n todoapp 8080:80
 ```
+In another terminal, execute:
+
+```bash
+curl -i http://localhost:8080/api/health
+```
+
+Expected result: HTTP 200 OK.
 
 ## 2. Verify ConfigMap data is mounted as files
 
@@ -73,6 +80,54 @@ kubectl exec -it <pod-name> -n todoapp -- cat /app/configs/<key-name>
 ```
 
 Replace `<key-name>` with an actual key from the ConfigMap.
+
+### Verify ConfigMap data is mounted in the correct order
+
+The ConfigMap `app-config` contains one key: `PYTHONUNBUFFERED`.
+
+The expected mounted file is:
+
+```text
+/app/configs/
+└── PYTHONUNBUFFERED
+```
+
+Run the following command to verify the file exists and contains the expected value:
+
+```bash
+kubectl exec <pod-name> -n todoapp -- sh -c '
+if [ -f /app/configs/PYTHONUNBUFFERED ]; then
+    echo "OK: PYTHONUNBUFFERED file exists"
+else
+    echo "ERROR: PYTHONUNBUFFERED file is missing"
+    exit 1
+fi
+
+if [ "$(cat /app/configs/PYTHONUNBUFFERED)" = "1" ]; then
+    echo "OK: PYTHONUNBUFFERED contains the expected value"
+else
+    echo "ERROR: PYTHONUNBUFFERED contains an unexpected value"
+    exit 1
+fi
+'
+```
+
+Expected result:
+
+```text
+OK: PYTHONUNBUFFERED file exists
+OK: PYTHONUNBUFFERED contains the expected value
+```
+
+The ConfigMap contains only one key, so there is no multi-file ordering to verify. Kubernetes creates one file per ConfigMap key.
+
+Verify that the ConfigMap volume is mounted read-only:
+
+```bash
+kubectl exec <pod-name> -n todoapp -- sh -c 'touch /app/configs/test-file'
+```
+
+Expected result: The operation fails because the ConfigMap volume is read-only.
 
 ### Verify read-only access
 
